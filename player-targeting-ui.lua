@@ -1,28 +1,21 @@
--- AIM LOCK HEAD AUTO + MENU
--- Activation : CLIC DROIT (viser)
--- Compatible Xeno
+-- HXA-PUBLIC
+-- Client-side Camera Assist + UI
+-- Activation : clic droit (viser)
 
+-- ===== SERVICES =====
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 local UserInputService = game:GetService("UserInputService")
 local Camera = workspace.CurrentCamera
 
 local LocalPlayer = Players.LocalPlayer
-local Mouse = LocalPlayer:GetMouse()
 
--- SETTINGS
+-- ===== SETTINGS =====
 local Settings = {
     Enabled = true,
-    ShowFOV = true,
-    FOV = 150
+    FOV = 150,
+    ShowFOV = true
 }
-
--- ===== FOV CIRCLE =====
-local FOVCircle = Drawing.new("Circle")
-FOVCircle.Thickness = 2
-FOVCircle.Filled = false
-FOVCircle.Color = Color3.fromRGB(255,255,255)
-FOVCircle.Transparency = 1
 
 -- ===== FRIEND CHECK =====
 local function IsFriend(player)
@@ -32,13 +25,21 @@ local function IsFriend(player)
     return ok and res
 end
 
+-- ===== FOV CIRCLE =====
+local FOVCircle = Drawing.new("Circle")
+FOVCircle.Thickness = 2
+FOVCircle.Filled = false
+FOVCircle.Color = Color3.fromRGB(255,255,255)
+FOVCircle.Transparency = 1
+FOVCircle.Visible = true
+
 -- ===== GET CLOSEST HEAD =====
 local function GetClosestHead()
-    local closest = nil
+    local closestHead = nil
     local shortest = Settings.FOV
     local center = Vector2.new(Camera.ViewportSize.X/2, Camera.ViewportSize.Y/2)
 
-    for _, player in pairs(Players:GetPlayers()) do
+    for _, player in ipairs(Players:GetPlayers()) do
         if player ~= LocalPlayer
         and not IsFriend(player)
         and player.Character
@@ -51,30 +52,34 @@ local function GetClosestHead()
                 local dist = (Vector2.new(pos.X, pos.Y) - center).Magnitude
                 if dist < shortest then
                     shortest = dist
-                    closest = head
+                    closestHead = head
                 end
             end
         end
     end
 
-    return closest
+    return closestHead
 end
 
 -- ===== MENU UI =====
-local gui = Instance.new("ScreenGui", game.CoreGui)
-gui.Name = "AimMenu"
+local gui = Instance.new("ScreenGui")
+gui.Name = "HXA_MENU"
+gui.Parent = game.CoreGui
 
 local frame = Instance.new("Frame", gui)
-frame.Size = UDim2.new(0, 200, 0, 140)
+frame.Size = UDim2.new(0, 210, 0, 150)
 frame.Position = UDim2.new(0.05, 0, 0.3, 0)
 frame.BackgroundColor3 = Color3.fromRGB(25,25,25)
 frame.Active = true
 frame.Draggable = true
 
+local corner = Instance.new("UICorner", frame)
+corner.CornerRadius = UDim.new(0, 10)
+
 local title = Instance.new("TextLabel", frame)
 title.Size = UDim2.new(1,0,0,30)
 title.BackgroundTransparency = 1
-title.Text = "AIM LOCK MENU"
+title.Text = "HXA-PUBLIC"
 title.TextColor3 = Color3.new(1,1,1)
 title.Font = Enum.Font.SourceSansBold
 title.TextSize = 18
@@ -88,22 +93,27 @@ local function CreateButton(text, y, callback)
     btn.TextColor3 = Color3.new(1,1,1)
     btn.Font = Enum.Font.SourceSans
     btn.TextSize = 16
+    local c = Instance.new("UICorner", btn)
+    c.CornerRadius = UDim.new(0, 8)
     btn.MouseButton1Click:Connect(callback)
     return btn
 end
 
-local aimBtn = CreateButton("Aim Lock : ON", 40, function()
+local aimBtn
+aimBtn = CreateButton("Aim Assist : ON", 40, function()
     Settings.Enabled = not Settings.Enabled
-    aimBtn.Text = "Aim Lock : "..(Settings.Enabled and "ON" or "OFF")
+    aimBtn.Text = "Aim Assist : "..(Settings.Enabled and "ON" or "OFF")
 end)
 
-local fovBtn = CreateButton("FOV : 150", 75, function()
+local fovBtn
+fovBtn = CreateButton("FOV : 150", 75, function()
     Settings.FOV = Settings.FOV + 25
     if Settings.FOV > 300 then Settings.FOV = 75 end
     fovBtn.Text = "FOV : "..Settings.FOV
 end)
 
-local circleBtn = CreateButton("FOV Circle : ON", 110, function()
+local circleBtn
+circleBtn = CreateButton("FOV Circle : ON", 110, function()
     Settings.ShowFOV = not Settings.ShowFOV
     circleBtn.Text = "FOV Circle : "..(Settings.ShowFOV and "ON" or "OFF")
 end)
@@ -112,11 +122,12 @@ end)
 RunService.RenderStepped:Connect(function()
     local center = Vector2.new(Camera.ViewportSize.X/2, Camera.ViewportSize.Y/2)
 
+    -- Update FOV circle
     FOVCircle.Position = center
     FOVCircle.Radius = Settings.FOV
     FOVCircle.Visible = Settings.ShowFOV
 
-    -- clic droit = viser
+    -- Aim when right click is held
     if Settings.Enabled and UserInputService:IsMouseButtonPressed(Enum.UserInputType.MouseButton2) then
         local head = GetClosestHead()
         if head then
